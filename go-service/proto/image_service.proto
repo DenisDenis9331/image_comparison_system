@@ -1,0 +1,116 @@
+syntax = "proto3";
+
+package proto;
+option go_package = "image-comparison-go/proto";
+
+service ImageService {
+    rpc IndexImage(IndexImageRequest) returns (IndexImageResponse);
+    rpc SearchSimilar(SearchSimilarRequest) returns (SearchSimilarResponse);
+    rpc CompareImages(CompareImagesRequest) returns (CompareImagesResponse);
+    rpc BatchIndex(BatchIndexRequest) returns (BatchIndexResponse);
+    rpc GetStats(GetStatsRequest) returns (GetStatsResponse);
+    rpc HealthCheck(HealthCheckRequest) returns (HealthCheckResponse);
+    rpc DropCollection(DropCollectionRequest) returns (DropCollectionResponse);
+}
+
+message DropCollectionRequest {}
+
+message DropCollectionResponse {
+    bool success = 1;
+    string error = 2;
+}
+
+message IndexImageRequest {
+    bytes image_data = 1;
+    string image_path = 2;
+    string filename = 3;
+}
+
+message IndexImageResponse {
+    bool success = 1;
+    int64 id = 2;
+    string image_path = 3;
+    string filename = 4;
+    int32 feature_dim = 5;
+    string error = 6;
+}
+
+message SearchSimilarRequest {
+    bytes image_data = 1;
+    string filename = 2;
+    int32 limit = 3;
+    float threshold = 4;
+}
+
+message SearchSimilarResponse {
+    bool success = 1;
+    string query_filename = 2;
+    int32 results_count = 3;
+    repeated SimilarImage results = 4;
+    string error = 5;
+}
+
+message SimilarImage {
+    int64 id = 1;
+    string image_path = 2;
+    string filename = 3;
+    float similarity = 4;
+    string hash_features = 5;
+}
+
+message CompareImagesRequest {
+    bytes image_data1 = 1;
+    bytes image_data2 = 2;
+    string filename1 = 3;
+    string filename2 = 4;
+}
+
+message CompareImagesResponse {
+    bool success = 1;
+    string filename1 = 2;
+    string filename2 = 3;
+    double overall_similarity = 4;
+    map<string, double> detailed_scores = 5;
+    string error = 6;
+}
+
+message BatchIndexRequest {
+    repeated ImageData images = 1;
+}
+
+message ImageData {
+    bytes data = 1;
+    string filename = 2;
+    string image_path = 3;
+}
+
+message BatchIndexResponse {
+    bool success = 1;
+    int32 processed_count = 2;
+    repeated IndexResult results = 3;
+    string error = 4;
+}
+
+message IndexResult {
+    string filename = 1;
+    bool success = 2;
+    int64 id = 3;
+    string error = 4;
+}
+
+message GetStatsRequest {}
+
+message GetStatsResponse {
+    bool success = 1;
+    string collection_name = 2;
+    int64 row_count = 3;
+    map<string, string> additional_stats = 4;
+    string error = 5;
+}
+
+message HealthCheckRequest {}
+
+message HealthCheckResponse {
+    string status = 1;
+    map<string, string> services_status = 2;
+}

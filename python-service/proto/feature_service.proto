@@ -1,0 +1,45 @@
+// feature_service.proto
+syntax = "proto3";
+
+package proto;
+option go_package = "image-comparison-go/proto";
+
+service FeatureService {
+    rpc ExtractFeatures(ImageRequest) returns (FeatureResponse);
+    rpc CompareComposite(CompositeCompareRequest) returns (CompositeCompareResponse);
+    rpc HealthCheck(HealthRequest) returns (HealthResponse);
+}
+
+message ImageRequest {
+    bytes image_data = 1;
+    string filename = 2;
+}
+
+message FeatureResponse {
+    bool success = 1;
+    repeated float features = 2;
+    int32 feature_dim = 3;
+    string error = 4;
+}
+
+message CompositeCompareRequest {
+    bytes image_data1 = 1;
+    bytes image_data2 = 2;
+    string filename1 = 3;
+    string filename2 = 4;
+    repeated float weights = 5;
+    string accuracy_mode = 6;
+}
+
+message CompositeCompareResponse {
+    bool success = 1;
+    double overall_similarity = 2;
+    map<string, double> detailed_scores = 3;
+    string error = 4;
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+    string status = 1;
+}

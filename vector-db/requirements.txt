@@ -1,0 +1,10 @@
+torch
+torchvision
+pillow
+numpy
+scikit-learn
+grpcio
+grpcio-tools
+opencv-python
+imagehash
+pymilvus>=2.3.4
