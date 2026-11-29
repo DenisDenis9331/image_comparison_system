@@ -1,62 +1,63 @@
-# Система сравнения изображений
+# Image Comparison System
 
-## Описание
+## Overview
 
-Этот проект предназначен для поиска похожих изображений в базе товарных картинок с учетом различных трансформаций: поворот, отзеркаливание, изменение размера, кадрирование, изменение фона, цветовая коррекция, ретушь и наложение градиентов.
+This project searches a collection of product images for visually similar matches. It is designed to handle transformations such as rotation, mirroring, resizing, cropping, background changes, color correction, retouching, and gradient overlays.
 
-Система использует несколько методов сравнения изображений:
-- **[HashComparator](https://pypi.org/project/ImageHash/)** — быстрый поиск по среднему хэшу (для точных и почти точных копий).
-- **[PerceptualHashComparator](https://pypi.org/project/ImageHash/)** — устойчив к небольшим изменениям, использует перцептивные, дифференциальные и вейвлет-хэши ([pHash](https://www.phash.org/), [dHash](https://github.com/JohannesBuchner/imagehash), [wHash](https://github.com/JohannesBuchner/imagehash)).
-- **[FeatureComparator (ORB)](https://docs.opencv.org/4.x/d1/d89/tutorial_py_orb.html)** — сравнение по ключевым точкам (ORB), устойчиво к повороту, масштабированию, частичному кадрированию.
-- **[NeuralComparator (ResNet18)](https://pytorch.org/vision/stable/models/generated/torchvision.models.resnet18.html)** — извлекает признаки с помощью нейросети (ResNet18) и сравнивает их косинусным сходством, что позволяет находить даже сильно изменённые, но похожие по смыслу изображения.
+The system combines four comparison methods.
 
-Результирующая оценка — взвешенное среднее всех методов. Для каждого совпадения выводятся оценки каждого метода отдельно.
+- **HashComparator** uses an average hash to quickly find exact and near-duplicate images. [ImageHash](https://pypi.org/project/ImageHash/)
+- **PerceptualHashComparator** uses perceptual, difference, and wavelet hashes (pHash, dHash, and wHash) to account for small changes. [ImageHash algorithms](https://github.com/JohannesBuchner/imagehash)
+- **FeatureComparator** matches ORB keypoints to compare images after rotation, scaling, or partial cropping. [OpenCV ORB documentation](https://docs.opencv.org/4.x/d1/d89/tutorial_py_orb.html)
+- **NeuralComparator** extracts features with ResNet-18 and compares them using cosine similarity. It can find images whose content is similar even after substantial visual changes. [Torchvision ResNet-18 documentation](https://pytorch.org/vision/stable/models/generated/torchvision.models.resnet18.html)
 
-## Установка
+The overall similarity score is a weighted average of the four methods. Each match also shows the individual scores.
 
-1. Создайте и активируйте виртуальное окружение:
-    ```sh
-    python3 -m venv venv
-    source venv/bin/activate
-    ```
-2. Установите зависимости:
-    ```sh
-    pip install -r requirements.txt
+## Installation
 
-## Использование
+From the repository root, create a virtual environment and install the dependencies.
 
-1. Поместите изображения для поиска в папку `images/`.
-2. Запустите поиск похожих изображений:
-    ```sh
-    python -m image_comparison_system.main images/image1.png images/ 0.7
-    ```
-    где:
-    - [image1.png](http://_vscodecontentref_/11) — путь к целевому изображению,
-    - [images](http://_vscodecontentref_/12) — папка с базой изображений,
-    - `0.7` — порог похожести (от 0 до 1).
+```bash
+python3 -m venv venv
+source venv/bin/activate
+python -m pip install -r requirements.txt
+```
 
-3. В результате вы увидите список похожих изображений с общей оценкой и оценками каждого метода сравнения.
+## Usage
 
-## Как добавить свой метод сравнения
+Place the images you want to search in `images/` and run the CLI from the repository root.
 
-1. Создайте новый класс-компаратор в папке [comparators/](http://_vscodecontentref_/13), унаследованный от [BaseComparator](http://_vscodecontentref_/14).
-2. Реализуйте метод [compare(self, img1, img2)](http://_vscodecontentref_/15).
-3. Зарегистрируйте компаратор и его вес в [CompositeComparator](http://_vscodecontentref_/16) (composite_comparator.py).
+```bash
+python -m image_comparison_system.main images/image1.png images/ 0.7
+```
 
-## Пример замера
+The arguments are the query image, the directory to search, and the similarity threshold from 0 to 1. This example uses a threshold of `0.7`. The CLI lists matches in descending order of similarity and includes each comparator's score.
 
-Для демонстрации устойчивости системы к различным трансформациям были использованы следующие изображения:
+## Add a comparison method
 
-- **image1.png** — перевёрнутое изображение оригинала
-- **image2.png** — отзеркаленное изображение оригинала
-- **image3.png** — точная копия image1.png
-- **image4.jpg** — другое изображение с похожими объектами (трубы, но другие)
-- **image5.png** — оригинал
+1. Create a comparator class in the [comparators directory](image_comparison_system/comparators) and inherit from [BaseComparator](image_comparison_system/comparators/base_comparator.py).
+2. Implement `compare(self, img1, img2)`.
+3. Register the comparator and its weight in [CompositeComparator](image_comparison_system/comparators/composite_comparator.py).
 
-Результаты сравнения (целевое изображение: image5.png, порог похожести: 0):
+## Example
 
-```py
-❯ python3 -m image_comparison_system.main images/image5.png images/ 0
+The sample images illustrate how the scores change with different transformations.
+
+| Image | Description |
+| --- | --- |
+| `image1.png` | An upside-down version of the original. |
+| `image2.png` | A mirrored version of the original. |
+| `image3.png` | An exact copy of `image1.png`. |
+| `image4.jpg` | A different photograph of similar pipes. |
+| `image5.png` | The original image. |
+
+Run the comparison with the original image and a threshold of `0` to see all matches.
+
+```bash
+python -m image_comparison_system.main images/image5.png images/ 0
+```
+
+```text
 Found 4 similar images:
   images/image1.png (similarity: 0.659)
     HashComparator: 0.719
@@ -80,5 +81,4 @@ Found 4 similar images:
     NeuralComparator: 0.709
 ```
 
-**Комментарий:**  
-Средняя оценка больше 0.5 относится ко всем случаям когда изображение было изменено, средняя оценки ниже 0.5 относится к другому изображению труб.
+In this example, the transformed versions of the original all scored above 0.5. The different photograph scored 0.455.
